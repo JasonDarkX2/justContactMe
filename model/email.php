@@ -113,12 +113,14 @@ Class Email{
         $ok=(array_key_exists($email,get_option('blackListLog')) ? false: true);
 
         $domain=get_option('blackListDomain');
+        if($domain!=NULL){
          foreach( $domain as $d){
              if (preg_match("/$d/",$email)){
                  $ok=false;
                  break;
              }
          }
+        }
         return $ok;
     }
     

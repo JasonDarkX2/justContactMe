@@ -21,7 +21,7 @@
             foreach( get_option('mailLog') as $i=>$entry): ?>
             <tr>
                 <td> <?php echo end($entry['date']); ?></td>
-                <td><?php echo $entry['sender'] . '(' . $i .')'; ?></td>
+                <td><?php echo $entry['sender'] . '&nbsp;(' . $i .')'; ?></td>
                 <td> <?php echo $entry['status']; ?></td>
                 <td> <?php echo $entry['attempts']; ?></td>
                 <td>

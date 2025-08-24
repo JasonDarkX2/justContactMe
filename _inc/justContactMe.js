@@ -1,4 +1,4 @@
-/*! justContactMePlugin - v1.xx.xx - 7/15/2019
+/*! justContactMePlugin - v1.10.xx - 8/23/2025
  * https://jasondarkx2.com/
  * https://github.com/JasonDarkX2/SimplyAJAXContacted
  * Copyright (c) 2019 JasonDarkX2;*/
@@ -7,7 +7,8 @@ $(document).ready(function(e) {
      if(msg){
       msg = controller.extensions.replace(/\|/g,'|.');
          }
-        $('#contactForm').validate({
+
+           $('#contactForm').validate({
         rules: {
             cname: {
                 required: true,
@@ -42,20 +43,30 @@ $(document).ready(function(e) {
         errorElement: "div",
         errorPlacement: function(error, element) {
             element.attr("placeholder", error.text())
+            
         },
-        submitHandler: function(form) {
-              e.ajax({
-                type: 'post',
+         submitHandler: function(form) {
+                        $.ajax({ type: 'post',
                         url: controller.emailController,
-                        data: e(form).serialize(),
+                        data: $(form).serialize(),
                         success: function(data){
+                            
+                           $('#success').html(data);
+                        },error: function(data){
+                            
                            $('#success').html(data);
                         },
-        });
-    }
-    });
+}) 
+         },
+        
 });
- $('#jcmAttachment').click(function(){
+});
+
+$('#contactForm').submit(function(e){
+     e.preventDefault();
+});
+
+$('#jcmAttachment').click(function(){
 $('#file').click();
  });
 function ChangeText(fileInput, targetId) {
