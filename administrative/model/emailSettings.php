@@ -1,132 +1,144 @@
 <?php
+if (!defined('ABSPATH')) {
+    exit;
+}
 
 class EmailSettings
 {
-
-    function __construct()
+    public function __construct()
     {
-
     }
-    function setAddress($Address, $setFrom, $fromName="wordpress") {
-        if(!empty($fromName)){
-            update_option('fromName',$fromName);
-        }
+
+    public function setAddress($address, $setFrom, $fromName = 'wordpress')
+    {
+        $address = trim((string) $address);
+
         if ($setFrom) {
-            if (empty($Address) || $Address == ' ') {
-                update_option('fromAddress', 'wordpress');
-            } else {
-                update_option('fromAddress', $Address);
-            }
+            update_option('fromName', !empty($fromName) ? $fromName : 'wordpress');
+            update_option('fromAddress', empty($address) ? 'wordpress' : $address);
         } else {
-            if (empty($Address) || $Address == ' ') {
-                update_option('toAddress', get_option('admin_email'));
-            } else {
-                update_option('toAddress', $Address);
-            }
+            update_option('toAddress', empty($address) ? get_option('admin_email') : $address);
         }
     }
 
-    function setCopyAddress($type, $address) {
+    public function setCopyAddress($type, $address)
+    {
+        if (empty($type) || empty($address)) {
+            update_option('copyAddress', '');
+            return;
+        }
         $header = $type . $address;
         update_option('copyAddress', $header);
     }
 
-    function setAttachment($status) {
-        update_option('attachment', $status);
+    public function setAttachment($status)
+    {
+        update_option('attachment', (bool) $status);
     }
 
-    function setAttachmentOptions($type, $size) {
+    public function setAttachmentOptions($type, $size)
+    {
         update_option('attachmentType', $type);
-        update_option('attachmentSize', $size);
+        update_option('attachmentSize', absint($size));
     }
-    function setMessageBody($message){
-        if( empty($message)){
+
+    public function setMessageBody($message)
+    {
+        if (empty(trim((string) $message))) {
             update_option('messageBody', '[senderMessage]');
-        } else{
+        } else {
             update_option('messageBody', $message);
         }
     }
 
-    function getAttachmentInitialMsg() {
+    public function getAttachmentInitialMsg()
+    {
         $type = get_option('attachmentType');
         $size = get_option('attachmentSize');
+
         switch ($type) {
             case 'docs':
-                return $fileTypeMsg = 'Attach a Documents(max size: ' . $size . 'MB)';
-                break;
+                return 'Attach a Document (max size: ' . $size . 'MB)';
             case 'photo':
-                return $fileTypeMsg = 'Attach  a Photo(max size: ' . $size . 'MB)';
-                break;
+                return 'Attach a Photo (max size: ' . $size . 'MB)';
             case 'zip':
-                return $fileTypeMsg = 'Attach a Zip file(max size: ' . $size . 'MB)';
+                return 'Attach a Zip file (max size: ' . $size . 'MB)';
             case 'none':
-                return $fileTypeMsg = 'Attach a File(max size: ' . $size . 'MB)';
-                break;
+                return 'Attach a File (max size: ' . $size . 'MB)';
             default:
-                return $fileTypeMsg = 'Chose a File(max size: ' . $size . 'MB)';
+                return 'Choose a File (max size: ' . $size . 'MB)';
         }
     }
 
-    function getAttachmentExtension() {
+    public function getAttachmentExtension()
+    {
         $type = get_option('attachmentType');
+
         switch ($type) {
             case 'docs':
-                return $extension = "pdf|docx|pptx|doc|txt";
-                break;
+                return 'pdf|docx|pptx|doc|txt';
             case 'photo':
-                return $extension = "jpg|jpeg|bmp|gif|png";
-                break;
+                return 'jpg|jpeg|bmp|gif|png';
             case 'zip':
-                return $extension = "zip";
-                break;
+                return 'zip';
             case 'none':
-                break;
+            default:
+                return '';
         }
     }
-    function getAttachmentSizeLimit() {
-        $size = get_option('attachmentSize');
+
+    public function getAttachmentSizeLimit()
+    {
+        $size = (int) get_option('attachmentSize');
+
         switch ($size) {
             case 1:
                 return 1048576;
-                break;
             case 2:
                 return 2097152;
-                break;
             case 25:
                 return 26214400;
-                break;
             case 64:
                 return 67108864;
-                break;
+            default:
+                return 1048576; // Default 1MB fallback
         }
     }
 
-    function setReCatcha($switch, $keys) {
-        if ($switch == 'true') {
-            update_option('reCaptchaEnabled', TRUE);
-            foreach ($keys as $key => $value) {
-                self::setReCaptchaKeys($key, $value);
+    public function setReCaptcha($switch, $keys)
+    {
+        if ($switch === 'true' || $switch === true) {
+            update_option('reCaptchaEnabled', true);
+            if (is_array($keys)) {
+                foreach ($keys as $key => $value) {
+                    $this->setReCaptchaKeys($key, $value);
+                }
             }
         } else {
-            update_option('reCaptchaEnabled', FALSE);
+            update_option('reCaptchaEnabled', false);
         }
     }
 
-    function setReCaptchaKeys($keyType, $value) {
-        if (get_option('reCaptchaEnabled'))
+    // Backwards-compatible alias for existing callers
+    public function setReCatcha($switch, $keys)
+    {
+        $this->setReCaptcha($switch, $keys);
+    }
+
+    public function setReCaptchaKeys($keyType, $value)
+    {
+        if (get_option('reCaptchaEnabled') && in_array($keyType, array('siteKey', 'secretKey'), true)) {
             update_option($keyType, $value);
+        }
     }
 
-    function setReCaptchaAttributes($theme, $type, $size) {
-        $config = [
+    public function setReCaptchaAttributes($theme, $type, $size)
+    {
+        $config = array(
             'theme' => $theme,
-            'type' => $type,
-            'size' => $size
-        ];
+            'type'  => $type,
+            'size'  => $size,
+        );
         update_option('reCaptchaConfig', $config);
-
     }
-
-
-
 }

@@ -1,57 +1,82 @@
 <?php
 
-function clearMailLog(){
-    $newLog= Array();
-    update_option('mailLog',$newLog);
+if (!defined('ABSPATH')) {
+    exit;
 }
 
-function clearSenderLog(){
-    $newLog= Array();
-    update_option('whiteListLog',$newLog);
+function clearMailLog(): void
+{
+    update_option('mailLog', []);
 }
 
-function clearBlackList(){
-    $newLog= Array();
-    update_option('blackListLog',$newLog);
+function clearSenderLog(): void
+{
+    update_option('whiteListLog', []);
 }
 
+function clearBlackList(): void
+{
+    update_option('blackListLog', []);
+}
 
-function setWhiteListContact($list){
-    if (!empty($list)) {
-        $whiteList = array();
-        foreach ($list as $contact) {
-            $result = preg_split("~:~", $contact);
-            $whiteList[$result[1]] = $result[0];
-            update_option('whiteListLog', $whiteList);
+function clearDomainBlackList(): void
+{
+    update_option('blackListDomain', []);
+}
 
+/**
+ * Converts an array of "Name:email@example.com" strings into an
+ * associative array keyed by email => name.
+ *
+ * @param array<int, string> $list
+ * @return array<string, string>
+ */
+function jcm_parse_contact_list(array $list): array
+{
+    $parsed = [];
+
+    foreach ($list as $contact) {
+        $contact = (string) $contact;
+        if (strpos($contact, ':') === false) {
+            continue;
+        }
+
+        [$name, $email] = explode(':', $contact, 2);
+        $email = sanitize_email(trim($email));
+
+        if ($email !== '') {
+            $parsed[$email] = sanitize_text_field(trim($name));
         }
     }
-    else{
-        update_option('whiteListLog', $list);
-    }
+
+    return $parsed;
 }
 
-function setBlackListContact($list) {
-
-    if (!empty($list)) {
-        $blackList = array();
-        foreach ($list as $contact) {
-            $result = preg_split("~:~", $contact);
-            $blackList[$result[1]] = $result[0];
-            update_option('blackListLog', $blackList);
-
-        }
-    }
-    else{
-        update_option('blackListLog', $list);
-
-    }
+/**
+ * @param array<int, string> $list
+ */
+function setWhiteListContact(array $list): void
+{
+    update_option('whiteListLog', !empty($list) ? jcm_parse_contact_list($list) : []);
 }
 
-function setDomainBlackList($list){
-    update_option('blackListDomain', $list);
+/**
+ * @param array<int, string> $list
+ */
+function setBlackListContact(array $list): void
+{
+    update_option('blackListLog', !empty($list) ? jcm_parse_contact_list($list) : []);
 }
 
-function setBlackListMsg($message){
+/**
+ * @param array<int, string> $list
+ */
+function setDomainBlackList(array $list): void
+{
+    update_option('blackListDomain', array_values($list));
+}
+
+function setBlackListMsg(string $message): void
+{
     update_option('blackListMessage', $message);
 }

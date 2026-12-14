@@ -1,172 +1,300 @@
-var changes=false;
-var saved=false;
-jQuery('document').ready(function(e){
-    if(typeof(localStorage['currentTab']) != "undefined"){
-        var panel=localStorage['currentTab'];
-jQuery('.active').removeClass("active");
-                        jQuery(panel.replace("Settings","")).addClass("active"); 
-                        jQuery('.panelSection').each(function(){
-                            jQuery(this).hide();
-                        });
-                         jQuery(panel).show();
-        jQuery(panel).find('form').attr('id','activeForm');
+jQuery(document).ready(function ($) {
+    'use strict';
 
-    }
- jQuery('input,textarea').change(function() {
-    changes=true;
-    jQuery('#msg').html('<span class="error blink">You have unsaved changes</span>');
-});
-    jQuery('input,textarea').on("change",function() {
-        changes=true;
-        jQuery(form).closest('#msg').html('<span class="error blink">You have unsaved changes</span>');
-    });
-jQuery("[name=reCaptchaEnabled]").change(function(){
-    if(this.checked){
-jQuery("[name=siteKey]").prop('disabled', false);
-   jQuery("[name=secretKey]").prop('disabled', false);
-   jQuery('#recatphaConfig input').prop('disabled', false);
-    }else{
-        jQuery("[name=siteKey]").prop('disabled', true);
-        jQuery("[name=secretKey]").prop('disabled', true);
-        jQuery('#recatphaConfig input[type=radio]').prop('disabled', true);
-    }
-});
+    let hasUnsavedChanges = false;
+    let isSaved = false;
 
-    jQuery(".sbuttons input").attr("disabled",true);
-       jQuery('input[name=attachment]:radio').change(function(e){
-           if(jQuery(this).val()=='true')
-jQuery('#attachmentOpt').show();
-else{
- jQuery('#attachmentOpt').hide();   
-}
-});
-    jQuery.validator.addMethod("regex", function(value, element, regexpr) {
- if(value.length!==0){
-    return regexpr.test(value);
- }else{
-     return true;
- }
-});
-    jQuery(".TagClick").click(function(ex){
+    const $msg = $('#msg');
+    const logSelectors = '#whiteListedLog option, #blackListedLog option, #blackListedDomainLog option';
 
-    var body= jQuery('#msgBody');
-    var pos= body[0].selectionStart;
-    var textArea= body.val();
-            body.val(
-                            textArea.substring(0, pos)+
-                             jQuery(this).html() +
-                             textArea.substring(pos)
-                                    );
-});
-                        jQuery("#testMail, #AttachmentTest").click(function(ex){  
-                            ex.preventDefault();
-                          //send
-                      jQuery.get(jQuery(this).attr('href'),function(data,status){
-                            jQuery('#msg').html(data);
-                       });
-                           
-                    });
-    jQuery(".actionLink").click(function(ex){
-        ex.preventDefault();
-        var element= " #"+jQuery(this).parent().children(":first").attr('id');
-        var reloadThis= element + " > *";
-        //send
-        jQuery.get(jQuery(this).attr('href'),function(data,status){
-            jQuery('#msg').html(data);
-            jQuery(element).load(reloadThis);
+    function renderAjaxResponse(response) {
+        let isSuccess = false;
 
+        if (typeof response === 'object' && response !== null) {
+            isSuccess = Boolean(response.success);
+            const text = (response.data && response.data.message)
+                ? String(response.data.message)
+                : (isSuccess ? 'Settings Saved' : 'An error occurred.');
+            const cssClass = isSuccess ? 'successmsg' : 'error';
+
+            const $badge = $('<span></span>').addClass(cssClass).text(text);
+            $msg.empty().append($badge).show();
+        } else {
+            const html = String(response || '');
+            isSuccess = html.indexOf('class="error"') === -1 && html.indexOf('failedmsg') === -1;
+            $msg.html(html).show();
+        }
+
+        $msg.find('.successmsg').css({
+            color: '#155724',
+            background: '#d4edda',
+            padding: '8px 12px',
+            display: 'inline-block',
+            borderRadius: '4px'
+        });
+        $msg.find('.error').css({
+            color: '#721c24',
+            background: '#f8d7da',
+            padding: '8px 12px',
+            display: 'inline-block',
+            borderRadius: '4px'
         });
 
-    });
-    jQuery(".actionLinkSelect").click(function(ex){
-        ex.preventDefault();
-        var element= " #"+jQuery(this).parent().find('select').attr('id');
-        var reloadThis= element + " > *";
-        //send
-        jQuery.get(jQuery(this).attr('href'),function(data,status){
-            jQuery('#msg').html(data);
-            jQuery(element).load(reloadThis);
+        return isSuccess;
+    }
 
-        });
+    function renderAjaxError(xhr, fallbackText) {
+        if (xhr.responseJSON) {
+            renderAjaxResponse(xhr.responseJSON);
+            return;
+        }
+        if (xhr.responseText) {
+            renderAjaxResponse(xhr.responseText);
+            return;
+        }
+        renderAjaxResponse({ success: false, data: { message: fallbackText } });
+    }
 
-    });
+    function markDirty() {
+        hasUnsavedChanges = true;
+        isSaved = false;
+        $msg.html('<span class="error blink">You have unsaved changes</span>').show();
+    }
 
-    jQuery('.tabLinks').click(function(ex){
-                        ex.preventDefault();  
-                        if(changes==true && saved==false){
-                        jQuery('#msg').html('<span class="error blink">You have unsaved changes</span>');
-                        }else{ 
-                            saved=false;
-                        var panel= '#' + jQuery(this).attr('id') + 'Settings';
-                        jQuery('.active').removeClass("active");
-                        jQuery(this).addClass("active");
-                        jQuery('#activeForm').removeAttr('id');
-                      jQuery('.panelSection').each(function(){
-                            jQuery(this).hide();
-                        });
-                        localStorage['currentTab'] =panel;
-                        jQuery(panel).show();
-                        jQuery(panel).find('form').attr('id','activeForm');
-                          jQuery('#msg').html('');
-                    }
-                    });
-                    //log controls
-jQuery("#logLeftBtn").click(function () {
-    var selectedItem = jQuery(' #blackListedLog option:selected');
-    jQuery('#whiteListedLog').append(selectedItem);
-});
-jQuery("#logRightBtn").click(function () {
-    var selectedItem = jQuery(' #whiteListedLog option:selected');
-    jQuery('#blackListedLog').append(selectedItem);
-});
-
-    jQuery(".blackListDomain").click(function () {
-        var element= " #"+jQuery(this).parent().find('select').attr('id');
-        var selectInput= element + " option:selected";
-        var selectedItem = jQuery(selectInput);
-        var domain=selectedItem.text().match(/(?<=@)[a-z0-9]*.[a-z]*/);
-
-        if(jQuery('#blackListedDomainLog option[value="' + domain + '"]').length ==0) {
-            var newItem = jQuery('<option></option>');
-            newItem.text(domain);
-            newItem.attr('value', domain)
-            jQuery('#blackListedDomainLog').append(newItem);
-        }else{
-            alert('The selected domain is already Blacklisted');
+    $(window).on('beforeunload', function () {
+        if (hasUnsavedChanges && !isSaved) {
+            return 'You have unsaved changes.';
         }
     });
 
-    jQuery(".removeEntry").click(function(){
-        var entry=jQuery(this).parent('div').find(':selected');
-        entry.remove();
+    // 1. Restore active tab from localStorage safely
+    const savedTab = localStorage.getItem('currentTab');
+    const hasSavedPanel = Boolean(savedTab && $(savedTab).length);
+    const $initialPanel = hasSavedPanel ? $(savedTab) : $('#emailSettings');
+
+    $('.tabLinks').removeClass('active');
+    if (hasSavedPanel) {
+        $(savedTab.replace('Settings', '')).addClass('active');
+    } else {
+        $('#email').addClass('active');
+    }
+
+    $('.panelSection').hide().attr('hidden', true);
+    $initialPanel.removeAttr('hidden').show().find('form').attr('id', 'activeForm');
+
+    // 2. Track unsaved changes
+    $(document).on('change', '.panelSection input, .panelSection textarea, .panelSection select', function () {
+        markDirty();
     });
 
+    // 3. Toggle reCAPTCHA fields
+    $(document).on('change', '[name="reCaptchaEnabled"]', function () {
+        const isDisabled = !this.checked;
+        $('[name="siteKey"], [name="secretKey"], #reCaptchaConfig input').prop('disabled', isDisabled);
+    });
 
+    $('.sbuttons input').prop('disabled', true);
 
-    jQuery(document).on('submit', '[id^="activeForm"]', function(e){
+    // 4. Toggle attachment options
+    $(document).on('change', 'input[name="attachment"]:radio', function () {
+        if ($(this).val() === 'true') {
+            $('#attachmentOpt').removeAttr('hidden').show();
+        } else {
+            $('#attachmentOpt').hide();
+        }
+    });
+
+    // 5. Insert message tags at cursor position
+    $(document).on('click', '.TagClick', function (e) {
         e.preventDefault();
-        jQuery('#whiteListedLog option').prop('selected', true);
-        jQuery('#blackListedLog option').prop('selected', true);
-        jQuery('#blackListedDomainLog option').prop('selected', true);
-        jQuery.ajax({
-            type: 'post',
-            url: jQuery(this).attr('action'),
-            data:  jQuery(this).serialize(),
-            success: function(data){
-                notification = data;
-                jQuery('#msg').html(notification);
-                saved=true;
-                changes=false;
-                jQuery('#whiteListedLog option').prop('selected', false);
-                jQuery('#blackListedLog option').prop('selected', false);
-            },
-            error: function(data)
-            {
-                notification =data;
-                jQuery('#msg').html(notification);
+        const $body = $('#msgBody');
+        const bodyEl = $body[0];
+        if (!bodyEl) {
+            return;
+        }
+
+        const tag = $(this).text();
+        const text = $body.val() || '';
+        const pos = typeof bodyEl.selectionStart === 'number' ? bodyEl.selectionStart : text.length;
+
+        $body.val(text.substring(0, pos) + tag + text.substring(pos)).trigger('change');
+    });
+
+    // 6. Test mail & attachment links
+    $(document).on('click', '#testMail, #AttachmentTest', function (e) {
+        e.preventDefault();
+        $.get($(this).attr('href'))
+            .done(function (response) {
+                renderAjaxResponse(response);
+            })
+            .fail(function (xhr) {
+                renderAjaxError(xhr, 'Test mail request failed.');
+            });
+    });
+
+    // 7. Action links for logs
+    $(document).on('click', '.actionLink, .actionLinkSelect', function (e) {
+        e.preventDefault();
+        const $this = $(this);
+        const targetId = $this.hasClass('actionLinkSelect')
+            ? $this.parent().find('select').attr('id')
+            : $this.parent().children(':first').attr('id');
+
+        if (!targetId) {
+            return;
+        }
+
+        const elementSelector = '#' + targetId;
+        $.get($this.attr('href'))
+            .done(function (response) {
+                renderAjaxResponse(response);
+                $(elementSelector).load(window.location.href + ' ' + elementSelector + ' > *');
+            })
+            .fail(function (xhr) {
+                renderAjaxError(xhr, 'Action failed.');
+            });
+    });
+
+    // 8. Tab switching
+    $(document).on('click', '.tabLinks', function (e) {
+        e.preventDefault();
+
+        if (hasUnsavedChanges && !isSaved) {
+            if (!window.confirm('You have unsaved changes. Discard changes and switch tabs?')) {
+                return;
+            }
+        }
+
+        hasUnsavedChanges = false;
+        isSaved = false;
+
+        const targetPanel = '#' + $(this).attr('id') + 'Settings';
+        $('.tabLinks').removeClass('active');
+        $(this).addClass('active');
+
+        $('#activeForm').removeAttr('id');
+        $('.panelSection').hide().attr('hidden', true);
+
+        localStorage.setItem('currentTab', targetPanel);
+        $(targetPanel).removeAttr('hidden').show().find('form').attr('id', 'activeForm');
+        $msg.empty();
+    });
+
+    // 9. Whitelist / Blacklist log controls
+    $(document).on('click', '#logLeftBtn', function (e) {
+        e.preventDefault();
+        const $selected = $('#blackListedLog option:selected');
+        if ($selected.length) {
+            $('#whiteListedLog').append($selected);
+            markDirty();
+        }
+    });
+
+    $(document).on('click', '#logRightBtn', function (e) {
+        e.preventDefault();
+        const $selected = $('#whiteListedLog option:selected');
+        if ($selected.length) {
+            $('#blackListedLog').append($selected);
+            markDirty();
+        }
+    });
+
+    $(document).on('click', '.blackListDomain', function (e) {
+        e.preventDefault();
+        const selectId = $(this).closest('.halfPanel').find('select').attr('id');
+        const $selectedOptions = $('#' + selectId + ' option:selected');
+
+        if ($selectedOptions.length === 0) {
+            window.alert('Please select a valid email address first.');
+            return;
+        }
+
+        const $domainLog = $('#blackListedDomainLog');
+        let addedAny = false;
+
+        $selectedOptions.each(function () {
+            const rawSource = String($(this).val() || $(this).text());
+            const match = rawSource.match(/@([a-z0-9.-]+\.[a-z]{2,})/i);
+
+            if (!match) {
+                window.alert('Please select a valid email address first.');
+                return;
+            }
+
+            const domain = match[1].toLowerCase();
+
+            if ($domainLog.find('option[value="' + domain + '"]').length === 0) {
+                $('<option></option>').text(domain).val(domain).appendTo($domainLog);
+                addedAny = true;
+            } else {
+                window.alert('The selected domain (' + domain + ') is already blacklisted.');
             }
         });
+
+        if (addedAny) {
+            markDirty();
+        }
     });
 
-});
+    $(document).on('click', '.removeEntry', function (e) {
+        e.preventDefault();
+        const $selected = $(this).closest('.halfPanel').find('option:selected');
+        if ($selected.length) {
+            $selected.remove();
+            markDirty();
+        }
+    });
 
+    // 10. Live Contact Form Theme & Custom CSS Preview
+    $(document).on('change', '#formTheme', function () {
+        const selectedTheme = $(this).val() || '';
+        const $previewSection = $('.previewBox #contactSection, #jcmPreviewContainer');
+
+        $previewSection.removeClass('dark-theme light-theme trans-theme trans-heme');
+        if (selectedTheme) {
+            $previewSection.addClass(selectedTheme);
+        }
+    });
+
+    $(document).on('input', '#customCSS', function () {
+        $('#jcmLivePreviewCSS').text($(this).val());
+    });
+
+    // 11. Form submission handler for all settings tabs
+    $(document).on('submit', '.panelSection form', function (e) {
+        e.preventDefault();
+
+        $(logSelectors).prop('selected', true);
+
+        const $form = $(this);
+        const targetUrl = $form.attr('action') || controller.ajaxUrl;
+        let formData = $form.serialize();
+
+        if (formData.indexOf('action=') === -1) {
+            const ajaxAction = $form.data('action') || controller.action;
+            formData += '&action=' + encodeURIComponent(ajaxAction);
+        }
+        if (formData.indexOf('nonce=') === -1) {
+            formData += '&nonce=' + encodeURIComponent(controller.nonce);
+        }
+
+        $.ajax({
+            type: 'POST',
+            url: targetUrl,
+            data: formData
+        })
+            .done(function (response) {
+                const succeeded = renderAjaxResponse(response);
+                if (succeeded) {
+                    isSaved = true;
+                    hasUnsavedChanges = false;
+                }
+            })
+            .fail(function (xhr) {
+                renderAjaxError(xhr, 'Request failed. Please try again.');
+            })
+            .always(function () {
+                $(logSelectors).prop('selected', false);
+            });
+    });
+});
