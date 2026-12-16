@@ -27,7 +27,7 @@ define('JCM_MESSAGE_TAGS', [
 require_once JCM_PLUGIN_PATH . 'controller/email_controller.php';
 require_once JCM_PLUGIN_PATH . 'administrative/model/settings.php';
 require_once JCM_PLUGIN_PATH . 'administrative/scripts.php';
-require_once JCM_PLUGIN_PATH . 'administrative/controller/logsetting_controller.php';
+require_once JCM_PLUGIN_PATH . 'administrative/controller/logSetting_controller.php';
 
 class JustContactMe
 {
